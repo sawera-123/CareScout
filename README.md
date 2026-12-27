@@ -42,3 +42,5 @@ Open **`http://localhost:5173`** in your browser.
 - **Customer / Parent:** `parent@carescout.pk` / `Parent@123`
 - **Caretaker:** `ayesha@carescout.pk` / `Care@123` (or `zainab@carescout.pk`, `sana@carescout.pk`, etc. — all 20 use `Care@123`)
 - **Institute:** `peekaboo@carescout.pk` / `School@123`
+
+Set-Content -Path README.md -Value "# CareScout-FYP`nFull-stack MERN web application with MongoDB Atlas." -Encoding Ascii
