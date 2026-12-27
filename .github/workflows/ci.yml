@@ -1,10 +1,11 @@
-name: CareScout-FYP CI Pipeline
+name: CareScout-FYP Full CI/CD Pipeline
 
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build-and-verify:
@@ -19,27 +20,72 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Verify project structure
-        run: ls -la
-
-      - name: Install & Check Dependencies
+      - name: Install & Build Root (if applicable)
         run: |
           if [ -f "package.json" ]; then
             npm install
             npm run build --if-present
-          fi
-          if [ -f "backend/package.json" ]; then
-            cd backend && npm install && cd ..
-          fi
-          if [ -f "server/package.json" ]; then
-            cd server && npm install && cd ..
-          fi
-          if [ -f "frontend/package.json" ]; then
-            cd frontend && npm install && npm run build --if-present && cd ..
-          fi
-          if [ -f "client/package.json" ]; then
-            cd client && npm install && npm run build --if-present && cd ..
+            npm test --if-present
           fi
 
-      - name: CI Complete
-        run: echo "CareScout-FYP CI pipeline passed successfully!"
+      - name: Install & Build Backend
+        run: |
+          for dir in backend server; do
+            if [ -f "$dir/package.json" ]; then
+              echo "Found $dir/package.json"
+              (cd $dir && npm install && npm test --if-present)
+            fi
+          done
+
+      - name: Install & Build Frontend
+        run: |
+          for dir in frontend client; do
+            if [ -f "$dir/package.json" ]; then
+              echo "Found $dir/package.json"
+              (cd $dir && npm install && npm run build --if-present)
+            fi
+          done
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: carescout-build
+          path: |
+            dist/
+            build/
+            frontend/dist/
+            frontend/build/
+            client/dist/
+            client/build/
+          if-no-files-found: ignore
+
+  deploy:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: carescout-build
+          path: ./deploy-artifact
+
+      - name: Trigger Production Deployment
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Starting CareScout-FYP deployment..."
+          if [ -n "$DEPLOY_HOOK" ]; then
+            curl -fsSL -X POST "$DEPLOY_HOOK"
+            echo "Production deploy hook triggered successfully!"
+          else
+            echo "Build artifact verified and ready for deployment."
+            echo "Tip: Add RENDER_DEPLOY_HOOK_URL in GitHub Secrets for live auto-deploy."
+          fi
+
+      - name: Deployment Summary
+        run: echo "CareScout-FYP CI/CD pipeline (Build + Deploy) completed!"
