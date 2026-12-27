@@ -44,3 +44,4 @@ Open **`http://localhost:5173`** in your browser.
 - **Institute:** `peekaboo@carescout.pk` / `School@123`
 
 Set-Content -Path README.md -Value "# CareScout-FYP`nFull-stack MERN web application with MongoDB Atlas." -Encoding Ascii
+Rebase demonstration line
